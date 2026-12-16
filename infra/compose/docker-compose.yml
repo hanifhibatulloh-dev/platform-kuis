@@ -1,0 +1,47 @@
+services:
+  nilai:
+    image: ghcr.io/${GHCR_OWNER}/nilai:${NILAI_TAG}
+    container_name: nilai
+    restart: unless-stopped
+    environment:
+      - APP_VERSION=${NILAI_TAG}
+    networks:
+      - kuis-net
+
+  kuis-biru:
+    image: ghcr.io/${GHCR_OWNER}/kuis:${BIRU_TAG}
+    container_name: kuis-biru
+    restart: unless-stopped
+    environment:
+      - APP_VERSION=${BIRU_TAG}
+      - SLOT_NAME=biru
+      - NILAI_URL=http://nilai:5001
+    networks:
+      - kuis-net
+
+  kuis-hijau:
+    image: ghcr.io/${GHCR_OWNER}/kuis:${HIJAU_TAG}
+    container_name: kuis-hijau
+    restart: unless-stopped
+    environment:
+      - APP_VERSION=${HIJAU_TAG}
+      - SLOT_NAME=hijau
+      - NILAI_URL=http://nilai:5001
+    networks:
+      - kuis-net
+
+  gerbang:
+    image: nginx:1.27-alpine
+    container_name: gerbang
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/slot.conf:/etc/nginx/conf.d/slot.conf:ro
+    networks:
+      - kuis-net
+
+networks:
+  kuis-net:
+    driver: bridge

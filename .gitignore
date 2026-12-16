@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+.venv/
+venv/
+
+# Secrets & Credentials (WAJIB diabaikan — prinsip keamanan T8)
+.env
+.env.*
+*.pem
+*.key
+id_rsa*
+id_ed25519*
+secrets/
+
+# Ansible
+*.retry
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

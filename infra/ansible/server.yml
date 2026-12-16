@@ -1,0 +1,133 @@
+---
+- name: Konfigurasi baseline VPS Platform Kuis (Deklaratif & Idempoten)
+  hosts: vps
+  become: true
+
+  vars:
+    app_dir: /opt/kuis
+    deploy_user: deploy
+    ghcr_owner: "{{ hostvars[inventory_hostname]['ghcr_owner'] | default('ganti-username-github-anda') }}"
+    deploy_ssh_pubkey_file: "{{ hostvars[inventory_hostname]['deploy_ssh_pubkey_file'] | default('~/.ssh/kuis_deploy.pub') }}"
+
+  tasks:
+    - name: Pastikan paket dasar terpasang (curl, ufw, ca-certificates)
+      ansible.builtin.apt:
+        name:
+          - ca-certificates
+          - curl
+          - ufw
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Pastikan grup docker tersedia
+      ansible.builtin.group:
+        name: docker
+        state: present
+
+    - name: Pastikan pengguna deploy ada dengan hak minimal (non-root)
+      ansible.builtin.user:
+        name: "{{ deploy_user }}"
+        shell: /bin/bash
+        groups: docker
+        append: true
+        create_home: true
+        state: present
+
+    - name: Pasang kunci SSH publik khusus untuk pengguna deploy
+      ansible.posix.authorized_key:
+        user: "{{ deploy_user }}"
+        key: "{{ lookup('file', deploy_ssh_pubkey_file) }}"
+        state: present
+
+    - name: Nonaktifkan login SSH sebagai root (hardening)
+      ansible.builtin.lineinfile:
+        path: /etc/ssh/sshd_config
+        regexp: '^#?PermitRootLogin\s+'
+        line: 'PermitRootLogin no'
+        validate: 'sshd -t -f %s'
+      notify: Reload SSH
+
+    - name: Nonaktifkan autentikasi kata sandi SSH (wajib SSH key)
+      ansible.builtin.lineinfile:
+        path: /etc/ssh/sshd_config
+        regexp: '^#?PasswordAuthentication\s+'
+        line: 'PasswordAuthentication no'
+        validate: 'sshd -t -f %s'
+      notify: Reload SSH
+
+    - name: Izinkan port SSH pada firewall UFW
+      community.general.ufw:
+        rule: allow
+        name: OpenSSH
+
+    - name: Set kebijakan default UFW menolak lalu lintas masuk
+      community.general.ufw:
+        state: enabled
+        policy: deny
+        direction: incoming
+
+    - name: Pastikan direktori aplikasi dan nginx tersedia
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        owner: "{{ deploy_user }}"
+        group: "{{ deploy_user }}"
+        mode: "0755"
+      loop:
+        - "{{ app_dir }}"
+        - "{{ app_dir }}/nginx"
+
+    - name: Salin berkas docker-compose.yml dari repositori
+      ansible.builtin.copy:
+        src: ../compose/docker-compose.yml
+        dest: "{{ app_dir }}/docker-compose.yml"
+        owner: "{{ deploy_user }}"
+        group: "{{ deploy_user }}"
+        mode: "0644"
+
+    - name: Salin berkas nginx.conf dari repositori (terdeteksi bila ada drift T7)
+      ansible.builtin.copy:
+        src: ../nginx/nginx.conf
+        dest: "{{ app_dir }}/nginx/nginx.conf"
+        owner: "{{ deploy_user }}"
+        group: "{{ deploy_user }}"
+        mode: "0644"
+      notify: Reload Nginx Gerbang
+
+    - name: Pastikan berkas slot.conf awal tersedia tanpa menimpa slot aktif
+      ansible.builtin.copy:
+        src: ../nginx/slot.conf
+        dest: "{{ app_dir }}/nginx/slot.conf"
+        owner: "{{ deploy_user }}"
+        group: "{{ deploy_user }}"
+        mode: "0644"
+        force: false
+
+    - name: Salin skrip rilis.sh dengan izin eksekusi
+      ansible.builtin.copy:
+        src: ../scripts/rilis.sh
+        dest: "{{ app_dir }}/rilis.sh"
+        owner: "{{ deploy_user }}"
+        group: "{{ deploy_user }}"
+        mode: "0755"
+
+    - name: Tulis konfigurasi pemilik GHCR (.env.owner)
+      ansible.builtin.copy:
+        content: "GHCR_OWNER={{ ghcr_owner | lower }}\n"
+        dest: "{{ app_dir }}/.env.owner"
+        owner: "{{ deploy_user }}"
+        group: "{{ deploy_user }}"
+        mode: "0644"
+
+  handlers:
+    - name: Reload SSH
+      ansible.builtin.service:
+        name: ssh
+        state: reloaded
+
+    - name: Reload Nginx Gerbang
+      ansible.builtin.command:
+        cmd: docker exec gerbang nginx -s reload
+      failed_when: false
+      changed_when: false
