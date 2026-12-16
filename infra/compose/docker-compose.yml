@@ -1,6 +1,6 @@
 services:
   nilai:
-    image: ghcr.io/${GHCR_OWNER}/nilai:${NILAI_TAG}
+    image: ghcr.io/${GHCR_OWNER}/platform-kuis/nilai:${NILAI_TAG}
     container_name: nilai
     restart: unless-stopped
     environment:
@@ -9,7 +9,7 @@ services:
       - kuis-net
 
   kuis-biru:
-    image: ghcr.io/${GHCR_OWNER}/kuis:${BIRU_TAG}
+    image: ghcr.io/${GHCR_OWNER}/platform-kuis/kuis:${BIRU_TAG}
     container_name: kuis-biru
     restart: unless-stopped
     environment:
@@ -20,7 +20,7 @@ services:
       - kuis-net
 
   kuis-hijau:
-    image: ghcr.io/${GHCR_OWNER}/kuis:${HIJAU_TAG}
+    image: ghcr.io/${GHCR_OWNER}/platform-kuis/kuis:${HIJAU_TAG}
     container_name: kuis-hijau
     restart: unless-stopped
     environment:

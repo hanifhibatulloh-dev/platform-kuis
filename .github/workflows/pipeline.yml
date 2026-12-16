@@ -57,17 +57,17 @@ jobs:
         run: |
           docker build \
             --build-arg APP_VERSION=${{ github.sha }} \
-            -t ghcr.io/${GHCR_OWNER}/nilai:${{ github.sha }} \
+            -t ghcr.io/${GHCR_OWNER}/platform-kuis/nilai:${{ github.sha }} \
             layanan/nilai
-          docker push ghcr.io/${GHCR_OWNER}/nilai:${{ github.sha }}
+          docker push ghcr.io/${GHCR_OWNER}/platform-kuis/nilai:${{ github.sha }}
 
       - name: Bangun dan dorong image layanan kuis (tag sidik komit)
         run: |
           docker build \
             --build-arg APP_VERSION=${{ github.sha }} \
-            -t ghcr.io/${GHCR_OWNER}/kuis:${{ github.sha }} \
+            -t ghcr.io/${GHCR_OWNER}/platform-kuis/kuis:${{ github.sha }} \
             layanan/kuis
-          docker push ghcr.io/${GHCR_OWNER}/kuis:${{ github.sha }}
+          docker push ghcr.io/${GHCR_OWNER}/platform-kuis/kuis:${{ github.sha }}
 
   terapkan:
     name: Terapkan ke VPS Produksi (Blue-Green)
