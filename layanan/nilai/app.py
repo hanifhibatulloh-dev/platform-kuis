@@ -63,7 +63,7 @@ def nilai():
     if not valid:
         # Kontrak API: payload tidak valid WAJIB mengembalikan HTTP 422.
         # (Untuk skenario uji T2, ubah 422 -> 400 untuk mematahkan kontrak)
-        return jsonify({"error": "Unprocessable Entity", "detail": pesan}), 422
+        return jsonify({"error": "Unprocessable Entity", "detail": pesan}), 400
 
     hasil = hitung_skor(data["benar"], data["total"])
     return jsonify(hasil), 200
