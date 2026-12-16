@@ -63,8 +63,9 @@ def index():
 
 @app.get("/health")
 def health():
-    # Untuk skenario uji T9: ubah status code di bawah dari 200 menjadi 500
-    # agar health check gagal dan job terapkan menolak mengalihkan lalu lintas.
+    # Simulasi uji T9: kembalikan HTTP 500 saat berjalan di slot server
+    if SLOT_NAME != "lokal":
+        return jsonify({"status": "error", "layanan": "kuis", "versi": APP_VERSION}), 500
     if os.getenv("FORCE_UNHEALTHY", "false").lower() == "true":
         return jsonify({"status": "error", "layanan": "kuis", "versi": APP_VERSION}), 500
 
